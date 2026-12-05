@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Faster Whisper Studio
+GenericName=Audio & Video Transcription
+GenericName[pt_BR]=Transcrição de Áudio e Vídeo
+Comment=Local interface for faster-whisper transcription and model management
+Comment[pt_BR]=Interface local para transcrição e gerenciamento de modelos faster-whisper
+Exec=/home/pedro/.gemini/antigravity/scratch/faster-whisper-studio/launch.sh %f
+Icon=faster-whisper-studio
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=whisper;faster-whisper;transcription;transcrição;subtitles;legendas;audio;
+MimeType=audio/mpeg;audio/wav;audio/x-wav;audio/ogg;audio/flac;audio/mp4;audio/aac;video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;
+StartupNotify=true
+StartupWMClass=faster-whisper-studio
