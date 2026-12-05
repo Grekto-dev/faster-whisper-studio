@@ -21,9 +21,11 @@ from PyQt5 import QtCore, QtGui, QtWidgets
 
 import app as studio_app
 from app import FasterWhisperStudioWindow, extract_media_path, is_supported_media_file
+from faster_whisper.transcribe import TranscriptionInfo
+from faster_whisper.vad import VadOptions
 from formatters import build_zip_bundle, format_lrc, format_srt, format_tsv, format_txt, format_vtt, render_output
 from model_manager import ModelManager
-from transcribe_config import FLAG_SCHEMA, build_transcribe_kwargs, get_system_info
+from transcribe_config import FLAG_SCHEMA, build_transcribe_kwargs, get_system_info, serialize_info
 
 
 SAMPLE_RESULT = {
@@ -140,6 +142,35 @@ class TestTranscribeConfig(unittest.TestCase):
         self.assertEqual(len(res["official"]), 19)
         self.assertEqual(res["custom"], [])
         self.assertIsNone(res["loaded"])
+
+    def test_serialize_info_handles_dict_and_dataclass_vad_options(self):
+        info_with_dict = TranscriptionInfo(
+            language="pt",
+            language_probability=0.95,
+            duration=10.0,
+            duration_after_vad=10.0,
+            all_language_probs=[("pt", 0.95)],
+            transcription_options=None,
+            vad_options={"threshold": 0.5, "max_speech_duration_s": float("inf")},
+        )
+        s1 = serialize_info(info_with_dict)
+        self.assertEqual(s1["vad_options"]["threshold"], 0.5)
+        self.assertEqual(s1["vad_options"]["max_speech_duration_s"], "inf")
+        json.dumps(s1)
+
+        info_with_dc = TranscriptionInfo(
+            language="en",
+            language_probability=0.99,
+            duration=5.0,
+            duration_after_vad=4.2,
+            all_language_probs=None,
+            transcription_options=None,
+            vad_options=VadOptions(threshold=0.6),
+        )
+        s2 = serialize_info(info_with_dc)
+        self.assertEqual(s2["vad_options"]["threshold"], 0.6)
+        self.assertEqual(s2["vad_options"]["max_speech_duration_s"], "inf")
+        json.dumps(s2)
 
 
 class TestDesktopGUI(unittest.TestCase):

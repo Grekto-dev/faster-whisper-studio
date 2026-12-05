@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-from dataclasses import asdict
+from dataclasses import asdict, is_dataclass
 from typing import Any, Dict, List, Optional
 
 import ctranslate2
@@ -296,16 +296,27 @@ def serialize_segment(seg: Any) -> Dict[str, Any]:
     }
 
 
+def _to_plain_dict(obj: Any) -> Optional[Dict[str, Any]]:
+    """Convert a dataclass instance or mapping into a plain dict safely."""
+    if obj is None:
+        return None
+    if is_dataclass(obj) and not isinstance(obj, type):
+        return asdict(obj)
+    if isinstance(obj, dict):
+        return dict(obj)
+    if hasattr(obj, "__dict__"):
+        return dict(vars(obj))
+    return None
+
+
 def serialize_info(info: Any) -> Dict[str, Any]:
     """Convert a faster-whisper TranscriptionInfo dataclass into a plain dictionary."""
-    opts = asdict(info.transcription_options) if getattr(info, "transcription_options", None) else None
+    opts = _to_plain_dict(getattr(info, "transcription_options", None))
     if opts and opts.get("initial_prompt") is not None and not isinstance(opts["initial_prompt"], str):
         opts["initial_prompt"] = list(opts["initial_prompt"])
-    vad = None
-    if getattr(info, "vad_options", None) is not None:
-        vad = asdict(info.vad_options)
-        if vad.get("max_speech_duration_s") == float("inf"):
-            vad["max_speech_duration_s"] = "inf"
+    vad = _to_plain_dict(getattr(info, "vad_options", None))
+    if vad and vad.get("max_speech_duration_s") == float("inf"):
+        vad["max_speech_duration_s"] = "inf"
     probs = None
     if getattr(info, "all_language_probs", None):
         probs = [[lang, round(float(p), 5)] for lang, p in info.all_language_probs[:15]]
